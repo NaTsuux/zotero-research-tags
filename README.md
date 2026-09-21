@@ -1,35 +1,53 @@
-# Zotero Research Tags
+# Research Tags · 科研标签
 
-Zotero 快速研究标签与 CCF 载体等级辅助标记插件。
+Zotero 10 插件：五类快速研究标签，以及基于本地 2026 年 3 月 CCF 目录的离线等级标记。
 
-当前阶段：设计与项目初始化。尚未实现或安装插件，尚未生成 XPI。
+## 安装与使用
 
-## 目标环境
+构建产物：`dist/zotero-research-tags-0.1.0.xpi`。
 
-本机检查日期：2026-09-21。
-- Zotero 10.0.3，Gecko 140（读取本机 application.ini）。
-- Node.js 24.14.0、npm 11.13.0、Git 2.43.0。
-- 优先验证本机 Zotero 10；其他版本兼容性需单独测试，不预先承诺。
+1. Zotero → 工具 → 插件 → 齿轮 → 从文件安装插件，选择 XPI。
+2. 在文献列表选中一篇或多篇，点击工具栏“科研标签”，或右键同名菜单。
+3. 快捷键：Ctrl+Shift+Y；macOS 使用 Cmd+Shift+Y（macOS 未实机验证）。
+4. 点击标签添加/移除，阅读状态互斥；批量部分选中显示数量，并提供明确的全部添加/移除。
+5. CCF 默认在新增论文、修改发表载体信息后自动匹配。已有论文选中后点“识别所选”。
 
-## 目录
+已有人工 CCF 标签不会被自动覆盖。手动搜索内置目录、确认载体后，可以替换旧标签并锁定结果。解除锁定后点击“识别所选”重新检查。
 
-- docs/DESIGN.md：功能与数据设计。
-- docs/ROADMAP.md：开发步骤及验收标准。
-- docs/DEVELOPMENT.md：构建、调试、打包方案。
-- config/tag-presets.json：五类标签与扩展标签预设。
-- src/：预留 TypeScript 源码目录。
-- addon/：预留 manifest、bootstrap、样式、本地化等插件资源。
-- data/ccf/：预留带版本及官方来源的 CCF 目录。
-- scripts/：预留构建及目录校验脚本。
-- tests/：预留标签逻辑和载体匹配测试。
-- dist/：未来生成 XPI 的目录，忽略于 Git。
+配置入口：面板“设置与标签选项”，可编辑五类标签 JSON；Zotero 设置中也提供自动 CCF 开关。撤销保留最近 30 次会话内操作；有冲突则拒绝覆盖后来修改。自动 CCF 的撤销会锁定该论文，防止立即重加。
 
-目前没有 package.json、依赖安装或可执行构建命令。进入实现阶段后选择并锁定依赖，再建立 npm run build / npm test。
+## CCF 数据与边界
 
-预计交付：dist/zotero-research-tags-<版本>.xpi。
+- 目录来自用户提供的 2026 年 3 月本地 PDF，内置 681 条有效记录，保留来源哈希及页码。
+- 输出 `CCF/A`、`CCF/B`、`CCF/C`；未匹配不会添加等级。
+- 区分期刊和会议、主会和附属活动；预印本不根据论文标题猜等级。
+- 新增条目需要正确的期刊名/会议名与条目类型。精确名称、常见年份修饰及已维护别名可自动匹配，其他情况可手动确认。
+- 不联网、不调用 LLM、不发送文献内容，安装和打标无需 API Key。
+- 目录是当前版本的载体分类，不提供历史年度等级。
+- 本地手动安装版不配置远端更新服务；Zotero 要求 manifest 包含 HTTPS 更新地址，因此使用保留域名 research-tags.invalid 占位，不指向真实服务器；新版需手动安装。
 
-## 数据原则
+详见 [目录提取说明](data/ccf/README.md)。
 
-标签保存为 Zotero 原生标签；通过 Zotero 接口修改，不直接操作 SQLite。
-调试使用独立 profile 和数据目录，不连接正式账号同步。
-不把个人数据库、论文、API 密钥、开发 profile 或外部请求日志放入 Git。
+## 开发
+
+基础环境：Node.js 20+、Python 3（仅用于 ZIP 打包）。运行与构建不需要下载 npm 依赖。源码采用原生 JavaScript，避免第一版额外引入 TypeScript 转译链。
+
+```sh
+npm test
+npm run build
+```
+
+`build` 先检查语法和测试，再生成 XPI 与 SHA-256。提取新版 PDF 时才需要 PyMuPDF，最终插件不包含 PDF 工具。
+
+## 项目目录
+
+- `src/core.js`：可单元测试的标签规则和载体匹配。
+- `src/main.js`：Zotero 接口、标签面板、队列和变更记录。
+- `addon/`：manifest、生命周期入口、样式、设置页。
+- `config/tag-presets.json`：五类标签及扩展预设。
+- `data/ccf/`：静态目录与别名。
+- `scripts/`：可复现构建、开发期 PDF 提取。
+- `tests/`：逻辑测试。
+- `docs/`：设计、开发流程、验证记录。
+
+标签使用 Zotero 原生存储；插件不直接写 SQLite。CCF 识别依据保存在当前 profile 的 `research-tags-state.json`，不跟随 Zotero 同步；换设备时现有 CCF 标签保留并按人工标签保护。API 密钥、文献数据和开发 profile 均不纳入 Git。

@@ -1,0 +1,24 @@
+.rt-host { width: 560px; max-height: 78vh; overflow-y: auto; padding: 16px; box-sizing: border-box; background: Canvas; color: CanvasText; font: 13px/1.5 system-ui,sans-serif; }
+.rt-host * { box-sizing: border-box; }
+.rt-host .rt-head,.rt-host .rt-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.rt-host .rt-head strong {font-size:16px;}
+.rt-host p { margin:8px 0; }
+.rt-host .rt-subtitle { color:GrayText; max-height:50px; overflow:auto; }
+.rt-host .rt-message { background:color-mix(in srgb, Highlight 10%, Canvas); border-radius:6px; padding:8px; min-height:35px; }
+.rt-host section { margin:12px 0; }
+.rt-host h3 { font-size:13px; margin:0 0 7px; }
+.rt-host .rt-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.rt-host button { cursor:pointer; border:1px solid color-mix(in srgb, CanvasText 23%, Canvas); background:Canvas; color:CanvasText; border-radius:6px; padding:5px 9px; font:inherit; }
+.rt-host button:hover { border-color:Highlight; }
+.rt-host button:focus-visible { outline:2px solid Highlight; outline-offset:2px; }
+.rt-host button:disabled { opacity:.5; cursor:default; }
+.rt-host button.rt-selected { background:Highlight; color:HighlightText; border-color:Highlight; }
+.rt-host button.rt-partial { border:1px dashed Highlight; background:color-mix(in srgb, Highlight 12%, Canvas); }
+.rt-host .rt-result { margin-top:8px; border-left:3px solid color-mix(in srgb, Highlight 45%, Canvas); padding-left:8px; }
+.rt-host .rt-result strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; }
+.rt-host small { color:GrayText; display:block; }
+.rt-host details { margin:12px 0; border-top:1px solid color-mix(in srgb, CanvasText 15%, Canvas); padding-top:8px; }
+.rt-host summary { cursor:pointer; margin-bottom:8px; }
+.rt-host input[type=search],.rt-host textarea { width:100%; margin:8px 0; padding:7px; background:Field; color:FieldText; border:1px solid GrayText; border-radius:4px; }
+.rt-host textarea {font:12px/1.4 monospace;}
+.rt-host .rt-foot { margin-top:14px; }

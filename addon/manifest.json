@@ -1,0 +1,15 @@
+{
+  "manifest_version": 2,
+  "name": "Research Tags · 科研标签",
+  "version": "0.1.0",
+  "description": "五类快捷标签与离线 CCF 目录匹配（2026年3月本地目录）",
+  "author": "natsuu",
+  "applications": {
+    "zotero": {
+      "id": "research-tags@natsuu.local",
+      "strict_min_version": "10.0",
+      "strict_max_version": "10.*",
+      "update_url": "https://research-tags.invalid/updates.json"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "conference-p20-1": [
+    "ACM SIGSAC Conference on Computer and Communications Security"
+  ],
+  "conference-p20-3": [
+    "IEEE S&P",
+    "IEEE Security and Privacy",
+    "IEEE Symposium on Security and Privacy (SP)"
+  ],
+  "conference-p20-5": [
+    "USENIX Security Symposium (USENIX Security)"
+  ],
+  "conference-p20-6": [
+    "Network and Distributed System Security (NDSS) Symposium"
+  ],
+  "conference-p57-2": [
+    "Advances in Neural Information Processing Systems",
+    "NIPS"
+  ],
+  "conference-p13-3": [
+    "IEEE INFOCOM - IEEE Conference on Computer Communications"
+  ],
+  "conference-p70-1": [
+    "The Web Conference",
+    "ACM Web Conference"
+  ],
+  "journal-p17-2": [
+    "IEEE Trans. Inf. Forensics Secur."
+  ],
+  "journal-p17-1": [
+    "IEEE Trans. Dependable Secure Comput."
+  ]
+}
