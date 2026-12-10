@@ -1,3 +1,9 @@
+# 0.6.0 验证记录
+
+环境：2026-12-10，Linux，无头 Zotero 10.0.6。`npm test` 111 项通过；`../sandbox` 里 `tests/sandbox-integration.js` 对 0.6.0 XPI 61 项通过（新增两个 API key 设置默认为空），运行前后按 0.5.0 的做法备份恢复 profile 并 `reset-data.sh`。联网复测在 `../sandbox-net` 用 102 条样本，结果与原始输出在 `.dev/meta-notes-20261210-v2/`：91 条标注样本无 key 正确 88 条（含对网络失败条目的慢速重跑），只配 OpenAlex key 87 条，基线 85 条；没有因代码退化的条目，首轮出现的退化都来自 arXiv API 超时或 Semantic Scholar 429，重跑后恢复。集成测试跑的是加入 NeurIPS 别名之前的构建，别名只改目录数据，由单元测试覆盖。
+
+沙箱未覆盖：设置页两个 key 输入框的真实布局；带 Semantic Scholar key 的请求（本机没有 key）。
+
 # 0.5.0 沙箱验证记录
 
 环境：2026-12-10，Linux，无头 Zotero 10.0.6（`../sandbox`），库为用户当前库的副本（七个顶层集合）。`tests/sandbox-integration.js` 安装 `dist/zotero-research-tags-0.5.0.xpi`，全部 60 项通过。每次运行前 `reset-data.sh`，运行后把 profile 换回无扩展、无插件设置的备份，并再次 `reset-data.sh`。

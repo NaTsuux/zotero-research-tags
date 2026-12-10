@@ -14,6 +14,14 @@
   <label class="rt-pref-line">礼貌邮箱（Crossref / OpenAlex，可留空）
     <input id="research-tags-email" type="text" placeholder="you@example.com" />
   </label>
+  <label class="rt-pref-line">Semantic Scholar API key（可留空）
+    <input id="research-tags-s2-key" type="text" class="rt-key" />
+  </label>
+  <p class="rt-hint">无 key 时匿名请求常被限流（429）。申请：https://www.semanticscholar.org/product/api#api-key-form</p>
+  <label class="rt-pref-line">OpenAlex API key（可留空）
+    <input id="research-tags-openalex-key" type="text" class="rt-key" />
+  </label>
+  <p class="rt-hint">无 key 时共用同一 IP 的免费额度，可能当天用完。申请：https://help.openalex.org/api/authentication/</p>
   <fieldset class="rt-fieldset">
     <legend>标题检索来源（用于追踪正式发表版本）</legend>
     <div id="research-tags-sources"></div>

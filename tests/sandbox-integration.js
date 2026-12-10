@@ -1,5 +1,5 @@
 // Headless Zotero sandbox integration test for 0.5.0 (run via sandbox/run.sh, body of an async function).
-//   RT_XPI=<path to xpi> ./run.sh <this file> out.json     (RT_XPI defaults to dist/zotero-research-tags-0.5.0.xpi in this repo)
+//   RT_XPI=<path to xpi> ./run.sh <this file> out.json     (RT_XPI defaults to dist/zotero-research-tags-0.6.0.xpi in this repo)
 // The library must be a throwaway copy that already has the 00/10/.../90 top-level collections; run reset-data.sh afterwards.
 const R = {}, step = (name, ok, detail) => { R[name] = { ok: !!ok, ...(detail === undefined ? {} : { detail }) }; };
 const wait = ms => Zotero.Promise.delay(ms);
@@ -8,7 +8,7 @@ const countRank = () => Zotero.DB.valueQueryAsync("SELECT COUNT(*) FROM itemTags
 const rankBefore = await countRank();
 
 // a. install
-const xpi = Services.env.get('RT_XPI') || PathUtils.join(PathUtils.parent(PathUtils.parent(Services.env.get('SANDBOX_SCRIPT'))), 'dist', 'zotero-research-tags-0.5.0.xpi');
+const xpi = Services.env.get('RT_XPI') || PathUtils.join(PathUtils.parent(PathUtils.parent(Services.env.get('SANDBOX_SCRIPT'))), 'dist', 'zotero-research-tags-0.6.0.xpi');
 const { AddonManager } = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs');
 const addon = await AddonManager.installTemporaryAddon(Zotero.File.pathToFile(xpi));
 for (let i = 0; i < 50 && !Zotero.ResearchTags?.alive; i++) await wait(200);
@@ -20,6 +20,7 @@ const doc = w?.document;
 step('a.toolbarButtons', doc?.getElementById('research-tags-button')?.getAttribute('label') === '归档' && !!doc.getElementById('research-tags-metadata-button'));
 step('a.contextMenu', !!doc?.querySelector('#zotero-itemmenu menuitem[label="归档与标签…"]'));
 step('a.panel', !!doc?.getElementById('research-tags-panel'));
+step('a.apiKeyPrefs', ['semanticScholarKey', 'openAlexKey'].every(k => Zotero.Prefs.get(app.pref + 'metadata.' + k, true) === ''));
 app.setSetting('presets', ''); app.setSetting('metadata.auto', false); app.setSetting('etherealPrefix', true);
 const rankAfterInstall = await countRank();
 step('f.noScanOnInstall', rankBefore === rankAfterInstall, { before: rankBefore, after: rankAfterInstall });

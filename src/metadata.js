@@ -360,8 +360,16 @@
       || Number(/publisher|url|translator/i.test(b.source || '')) - Number(/publisher|url|translator/i.test(a.source || ''))
       || b.similarity - a.similarity);
     if (!scored.length) return null;
-    const best = scored[0];
-    const ambiguous = !isPublished(current) && isPublished(best.record) && scored.some(s => s.verdict.ok && isPublished(s.record) && !samePublication(best.record, s.record));
+    let best = scored[0];
+    const formal = scored.filter(s => s.verdict.ok && isPublished(s.record));
+    let ambiguous = !isPublished(current) && isPublished(best.record) && formal.some(s => !samePublication(best.record, s.record));
+    // A conference paper and its journal extension: take the conference version. The catalog knows that
+    // "Advances in NIPS" saved as a journal article is a conference; workshops are not the conference version.
+    const kind = r => { const id = text(r.container) && catalogVenue(r); return id ? id.split('-')[0] : r.itemType === 'conferencePaper' && !/\bworkshops?\b/i.test(text(r.container)) ? 'conference' : r.itemType === 'journalArticle' ? 'journal' : ''; };
+    const conference = formal.filter(s => kind(s.record) === 'conference');
+    if (ambiguous && conference.length && formal.every(s => samePublication(conference[0].record, s.record) || kind(s.record) === 'journal')) {
+      best = conference[0]; ambiguous = false;
+    }
     const accepted = !ambiguous && best.verdict.ok && (best.doiMatch || best.verdict.confidence === 'identifier-link' || best.similarity >= floor);
     const same = scored.filter(s => s.verdict.ok && (s === best || samePublication(best.record, s.record) || isPreprint(s.record)));
     return { best, accepted, same, scored, floor, ambiguous };
@@ -466,16 +474,21 @@
       return { firstName: parts.length > 1 ? parts.slice(0, -1).join(' ') : '', lastName: parts.length > 1 ? parts[parts.length - 1] : name, creatorType: 'author' };
     }).filter(Boolean);
     const venue = paper.publicationVenue || {};
-    const container = venue.name || (paper.journal && paper.journal.name) || paper.venue;
+    // publicationVenue names the main conference even for its workshops; the venue string keeps "Workshop".
+    const container = (/\bworkshops?\b/i.test(text(paper.venue)) && paper.venue) || venue.name || (paper.journal && paper.journal.name) || paper.venue;
     const ids = paper.externalIds || {};
     const preprint = PREPRINT_RE.test(text(container)) || (!text(container) && (!ids.DOI || isPreprintDOI(ids.DOI)) && ids.ArXiv);
     const type = preprint ? 'preprint' : venue.type === 'conference' || (paper.publicationTypes || []).includes('Conference') ? 'conferencePaper' : venue.type === 'journal' || paper.journal ? 'journalArticle' : null;
+    // A formal venue on a record identified only by arXiv (BLIP: ICML venue, arXiv DOI, CoRR DBLP id): the dates
+    // and the "ArXiv abs/2201.12086" journal details belong to the preprint. normalizeRecord drops the arXiv DOI.
+    const arxivOnly = !preprint && ids.ArXiv && (!ids.DOI || isPreprintDOI(ids.DOI));
+    const journal = paper.journal && !PREPRINT_RE.test(text(paper.journal.name)) && !/^abs\//i.test(text(paper.journal.volume)) ? paper.journal : {};
     return normalizeRecord({
       itemType: type, title: paper.title, creators: authors,
-      date: paper.publicationDate || (isFinite(paper.year) ? String(paper.year) : ''),
+      date: arxivOnly ? '' : paper.publicationDate || (isFinite(paper.year) ? String(paper.year) : ''),
       container: container || (preprint ? 'arXiv' : ''), publisher: '',
       doi: ids.DOI, url: preprint && ids.ArXiv ? 'https://arxiv.org/abs/' + ids.ArXiv : paper.url,
-      pages: paper.journal && paper.journal.pages, volume: paper.journal && paper.journal.volume,
+      pages: journal.pages, volume: journal.volume,
       abstractNote: paper.abstract
     });
   }
@@ -508,27 +521,11 @@
     });
   }
 
-  function fromDBLP(info) {
-    if (!info) return null;
-    const rows = info.authors && info.authors.author;
-    const authors = (Array.isArray(rows) ? rows : rows ? [rows] : []).map(a => {
-      const name = text(typeof a === 'string' ? a : a.text).replace(/ \d{4}$/, '');
-      const parts = name.split(/\s+/);
-      return { firstName: parts.slice(0, -1).join(' '), lastName: parts.slice(-1)[0], creatorType: 'author' };
-    });
-    const links = (Array.isArray(info.ee) ? info.ee : [info.ee]).map(v => text(typeof v === 'object' && v ? v.text : v)).filter(Boolean);
-    const doi = links.find(v => /doi\.org\//i.test(v));
-    return normalizeRecord({ itemType: /informal/i.test(info.type) ? 'preprint' : /conference/i.test(info.type) ? 'conferencePaper' : /journal/i.test(info.type) ? 'journalArticle' : '',
-      title: stripMarkup(info.title), creators: authors, date: info.year, container: info.venue,
-      pages: info.pages, volume: info.volume, issue: info.number, doi: info.doi || doi,
-      url: links.find(v => !/doi\.org\//i.test(v)) || doi || info.url });
-  }
-
   const api = {
     CORE_FIELDS, MERGE_FIELDS, PUBLICATION_TYPES, FIELD_LABELS, containerFieldFor, publisherFieldFor, fieldFor, applicableFields,
     fieldLabel, displayValue, norm, cleanDOI, normalizeDate, normalizePages, normalizeSerial, normalizeISSN, normalizeLanguage,
     normalizeCreators, normalizeRecord, completeness, titleSimilarity, authorMatch, yearMatch, accept, merge, mergeSources, reviewFrom, selectCandidate,
-    isPreprint, isPublishedType, isPreprintDOI, isPublished, samePublication, setCatalogVenue, fromDBLP,
+    isPreprint, isPublishedType, isPreprintDOI, isPublished, samePublication, setCatalogVenue,
     formatDateParts, yearOf, fromTranslator, fromCrossref, fromOpenAlex, fromSemanticScholar, fromOpenReview,
     crossrefType, openAlexType
   };

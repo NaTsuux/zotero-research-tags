@@ -49,13 +49,6 @@ test('Crossref uses publication dates, preserves precision and maps ISBN', () =>
   assert.equal(M.fromCrossref(item).isbn, published.isbn);
   assert.equal(M.fromCrossref({ created: { 'date-parts': [[2025, 1, 2]] } }).date, '');
 });
-test('DBLP maps DOI-less conference record and disambiguated authors', () => {
-  const result = M.fromDBLP({ type: 'Conference and Workshop Papers', title, venue: 'USENIX Security Symposium', year: '2022', pages: '3971-3988', authors: { author: [{ text: 'Daniel Arp 0001' }] }, ee: published.url });
-  assert.equal(result.itemType, 'conferencePaper');
-  assert.equal(result.creators[0].lastName, 'Arp');
-  assert.equal(result.url, published.url);
-  assert.equal(result.doi, '');
-});
 test('aggregate arXiv identifiers do not leak into formal normalized records', () => {
   const result = M.normalizeRecord({ ...published, doi: preprint.doi, url: preprint.url });
   assert.equal(result.doi, '');
@@ -78,7 +71,10 @@ test('distinct formal matches require review while publisher enrichments take pr
   const dblp = { ...published, container: 'USENIX Security', date: '2022' };
   const candidates = [{ record: dblp, source: 'dblp' }, { record: published, source: 'publisher' }];
   assert.equal(M.selectCandidate(preprint, candidates).best.source, 'publisher');
+  // A journal extension does not block the conference version; another conference does.
   candidates.push({ record: { ...published, itemType: 'journalArticle', container: 'Another Journal' }, source: 'crossref' });
+  assert.equal(M.selectCandidate(preprint, candidates).best.source, 'publisher');
+  candidates.push({ record: { ...published, container: 'Another Conference', url: '' }, source: 'crossref' });
   const result = M.selectCandidate(preprint, candidates);
   assert.equal(result.ambiguous, true);
   assert.equal(result.accepted, false);

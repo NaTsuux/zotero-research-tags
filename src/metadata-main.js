@@ -50,11 +50,13 @@ var ResearchTagsMetadata = class {
   overwriteAllowed() { return this.setting('overwrite', true) !== false; }
   similarityFloor() { const v = Number(this.setting('similarity', 0.7)); return isFinite(v) && v >= 0 && v <= 1 ? v : 0.7; }
   email() { return String(this.setting('email', '') || '').trim(); }
+  // Optional API keys travel only in request headers, never in URLs or error text.
+  apiKey(name) { return String(this.setting(name, '') || '').trim(); }
   sources() {
-    const raw = this.setting('sources', 'crossref,openalex,semanticscholar,openreview,dblp');
+    const raw = this.setting('sources', 'crossref,openalex,semanticscholar,openreview');
     return String(raw || '').split(',').map(s => s.trim()).filter(Boolean);
   }
-  userAgent() { const m = this.email(); return 'ZoteroResearchTags/0.3.4' + (m ? ' (mailto:' + m + ')' : ''); }
+  userAgent() { const m = this.email(); return 'ZoteroResearchTags/0.6.0' + (m ? ' (mailto:' + m + ')' : ''); }
   repairable(item) {
     return item && item.isRegularItem() && !item.deleted && !!Zotero.Libraries.get(item.libraryID)?.editable
       && this.repairableTypes.includes(Zotero.ItemTypes.getName(item.itemTypeID));
@@ -232,19 +234,27 @@ var ResearchTagsMetadata = class {
     await this.pace();
     let url = 'https://api.openalex.org/works?per_page=5&search=' + encodeURIComponent(title);
     if (this.email()) url += '&mailto=' + encodeURIComponent(this.email());
-    const data = await this.httpJson(url, { 'User-Agent': this.userAgent() });
+    const headers = { 'User-Agent': this.userAgent() };
+    if (this.apiKey('openAlexKey')) headers.Authorization = 'Bearer ' + this.apiKey('openAlexKey');
+    const data = await this.httpJson(url, headers);
     return Array.isArray(data && data.results) ? data.results.map(w => {
       const record = this.meta.fromOpenAlex(w);
       if (record) record.publicationHints = (w.locations || []).map(l => l.source?.display_name || l.raw_source_name || '').filter(Boolean);
       return record;
     }).filter(Boolean) : [];
   }
+  // Title match first (404 = no match); keyword search only when the match is missing or another paper.
   async semanticScholar(title) {
-    await this.pace();
     const fields = 'title,abstract,venue,publicationVenue,publicationTypes,year,publicationDate,authors,externalIds,journal,url';
-    const url = 'https://api.semanticscholar.org/graph/v1/paper/search?limit=5&query=' + encodeURIComponent(title) + '&fields=' + fields;
-    const data = await this.httpJson(url, { 'User-Agent': this.userAgent() });
-    return Array.isArray(data && data.data) ? data.data.map(p => this.meta.fromSemanticScholar(p)).filter(Boolean) : [];
+    const api = 'https://api.semanticscholar.org/graph/v1/paper/';
+    const headers = { 'User-Agent': this.userAgent() };
+    if (this.apiKey('semanticScholarKey')) headers['x-api-key'] = this.apiKey('semanticScholarKey');
+    const records = data => Array.isArray(data && data.data) ? data.data.map(p => this.meta.fromSemanticScholar(p)).filter(Boolean) : [];
+    await this.pace();
+    const match = records(await this.httpJson(api + 'search/match?query=' + encodeURIComponent(title) + '&fields=' + fields, headers));
+    if (match.some(r => this.meta.titleSimilarity(title, r.title) >= 0.9)) return match;
+    await this.pace();
+    return records(await this.httpJson(api + 'search?limit=5&query=' + encodeURIComponent(title) + '&fields=' + fields, headers));
   }
   async openReview(item, title) {
     await this.pace();
@@ -258,12 +268,6 @@ var ResearchTagsMetadata = class {
     const data = await this.httpJson(url, { 'User-Agent': this.userAgent() });
     const notes = (data && data.notes) || [];
     return notes.map(n => this.meta.fromOpenReview(n)).filter(Boolean);
-  }
-  async dblp(title) {
-    await this.pace();
-    const data = await this.httpJson('https://dblp.org/search/publ/api?format=json&h=8&q=' + encodeURIComponent(title), { 'User-Agent': this.userAgent() });
-    const hits = data && data.result && data.result.hits && data.result.hits.hit;
-    return (Array.isArray(hits) ? hits : hits ? [hits] : []).map(hit => this.meta.fromDBLP(hit.info)).filter(Boolean);
   }
   // arXiv's author-supplied DOI provides an additional bridge to publisher metadata.
   async arxivPublishedDOI(ids) {
@@ -316,21 +320,20 @@ var ResearchTagsMetadata = class {
       const sources = this.sources();
       const jobs = [];
       if (sources.includes('crossref')) jobs.push(run('crossref', () => this.crossref(title, author)));
-      if (sources.includes('dblp')) jobs.push(run('dblp', () => this.dblp(title)));
       if (sources.includes('openalex')) jobs.push(run('openalex', () => this.openalex(title)));
       if (sources.includes('semanticscholar')) jobs.push(run('semanticscholar', () => this.semanticScholar(title)));
       if (sources.includes('openreview')) jobs.push(run('openreview', () => this.openReview(item, title)));
       await Promise.all(jobs);
     }
     const floor = this.similarityFloor();
-    // Some DOI-less venues are absent from Crossref and DBLP may be unavailable.
+    // Some DOI-less venues are absent from Crossref.
     // Follow venue evidence from a title/author-verified record to the publisher's own search.
     const usenixHint = /usenix/i.test((current.container || '') + ' ' + current.url) || candidates.some(c =>
       this.meta.accept(identity, c.record, { titleFloor: Math.max(floor, 0.9) }).ok
       && /usenix/i.test([c.record.container, ...(c.record.publicationHints || [])].join(' ')));
     if (title && usenixHint) await run('publisher', () => this.usenix(title));
     let pick = this.meta.selectCandidate(identity, candidates, { floor });
-    // Hydrate a verified formal candidate, particularly DOI-less DBLP/USENIX records.
+    // Hydrate a verified formal candidate, particularly DOI-less USENIX records.
     // Do not scrape unrelated search hits or arXiv pages as publication evidence.
     if (pick?.accepted && this.meta.isPublished(pick.best.record) && pick.best.source !== 'publisher') {
       const target = pick.best.record.url;

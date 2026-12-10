@@ -1,5 +1,14 @@
 # 变更记录
 
+## 0.6.0 — 2026-12-10
+
+- 设置页新增可选的 Semantic Scholar API key 与 OpenAlex API key（`extensions.research-tags.metadata.semanticScholarKey`/`openAlexKey`），旁边注明申请地址。key 只放在请求头（`x-api-key`、`Authorization: Bearer`），不出现在网址与错误输出中；留空时照旧匿名请求。
+- Semantic Scholar 先用 `/paper/search/match` 按标题精确匹配，404 视为无匹配；没有匹配或匹配到别的论文时再用 `/paper/search`。
+- Semantic Scholar 记录的载体是正式会议或期刊、标识符却只有 arXiv DOI 与 CoRR 编号时（如 BLIP：ICML），按正式版处理，不带 arXiv DOI、arXiv 日期与 “ArXiv abs/…” 卷号；`venue` 含 Workshop 时以 Workshop 名为载体，不算主会。
+- aliases.json 为 NeurIPS 增加 Semantic Scholar 的写法 “Neural Information Processing Systems”。
+- 已核验的正式版本是一个会议版加期刊扩展版时采用会议版，期刊版不写入；两个不同会议等其他歧义仍不自动升级。会议/期刊优先按 CCF 目录判断。
+- 移除 DBLP 来源：它对程序化请求一律返回 Anubis 机器人验证，样本中 102 次请求全部失败。设置里不再有 DBLP 选项，旧设置里保存的 dblp 会被忽略。
+
 ## 0.5.0 — 2026-12-10
 
 - 归档面板按领域给出不同选项：任务、方法、挑战、数据、场景的每个选项都写明适用领域，某类在所选领域没有选项时整类隐藏；状态、标记、类型通用，收件箱显示全部。默认分配依据库里 `#` 标签在七个顶层集合中的实际使用，并为机器学习、LLM、视觉与多模态补充了常用方法取值。

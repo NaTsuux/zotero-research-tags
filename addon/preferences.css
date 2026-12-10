@@ -3,7 +3,7 @@
 .rt-pref-details > summary { cursor: pointer; font-weight: 600; }
 .rt-fieldset { border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px; padding: 8px 10px; margin: 10px 0; }
 .rt-fieldset legend { padding: 0 4px; }
-#research-tags-email { margin-left: 6px; min-width: 220px; }
+#research-tags-email, .rt-key { margin-left: 6px; min-width: 220px; }
 .rt-hint { color: GrayText; }
 #research-tags-groups .rt-group { border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px; padding: 10px; margin: 8px 0; }
 #research-tags-groups .rt-group-head { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }

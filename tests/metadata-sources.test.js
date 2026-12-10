@@ -53,12 +53,22 @@ test('one catalog venue spelled several ways is one publication; the item type d
     assert.equal(pick.ambiguous, false);
     assert.equal(pick.accepted, true);
     assert.equal(M.mergeSources(pick.same).record.doi, '10.52202/068431-1723');
-    // A conference paper and its later journal version stay two publications.
+    // A conference paper and its later journal version: the conference version is taken, the journal one is not merged.
     const denning = { title: 'An Intrusion-Detection Model', creators: [{ lastName: 'Denning' }] };
     const two = M.selectCandidate({ ...denning, itemType: 'journalArticle' }, [
-      { record: { ...denning, itemType: 'conferencePaper', container: '1986 IEEE Symposium on Security and Privacy', doi: '10.1109/SP.1986.10010' }, source: 'crossref' },
-      { record: { ...denning, itemType: 'journalArticle', container: 'IEEE Transactions on Software Engineering', doi: '10.1109/TSE.1987.232894' }, source: 'crossref' }]);
-    assert.equal(two.ambiguous, true);
+      { record: { ...denning, itemType: 'journalArticle', container: 'IEEE Transactions on Software Engineering', doi: '10.1109/TSE.1987.232894' }, source: 'crossref' },
+      { record: { ...denning, itemType: 'conferencePaper', container: '1986 IEEE Symposium on Security and Privacy', doi: '10.1109/SP.1986.10010' }, source: 'crossref' }]);
+    assert.equal(two.ambiguous, false);
+    assert.equal(two.accepted, true);
+    assert.equal(two.best.record.doi, '10.1109/SP.1986.10010');
+    assert.deepEqual(two.same.map(s => s.record.doi), ['10.1109/SP.1986.10010']);
+    // NeurIPS saved as a journal article is still a conference, so NeurIPS + ICML stays ambiguous.
+    const neurips = { ...denning, itemType: 'journalArticle', container: 'Advances in Neural Information Processing Systems' };
+    assert.equal(M.selectCandidate(denning, [{ record: neurips, source: 'openalex' },
+      { record: { ...denning, itemType: 'conferencePaper', container: 'International Conference on Machine Learning' }, source: 'semanticscholar' }]).ambiguous, true);
+    // A workshop paper is not the conference version of a journal article.
+    assert.equal(M.selectCandidate(denning, [{ record: { ...denning, itemType: 'journalArticle', container: 'IEEE Transactions on Software Engineering' }, source: 'crossref' },
+      { record: { ...denning, itemType: 'conferencePaper', container: 'ICML Workshop on Security' }, source: 'semanticscholar' }]).ambiguous, true);
   } finally { M.setCatalogVenue(null); }
 });
 
@@ -71,4 +81,26 @@ test('DBLP abbreviations name the same venue', () => {
 test('author conflicts are still rejected', () => {
   const other = { itemType: 'conferencePaper', title, creators: [{ lastName: 'Smith' }, { lastName: 'Jones' }], container: 'NeurIPS 2022' };
   assert.equal(M.accept(preprint, other).ok, false);
+});
+
+test('Semantic Scholar: a formal venue on an arXiv-identified record is the formal version; workshops keep their name', () => {
+  // /paper/search/match for BLIP: ICML venue, arXiv DOI, CoRR DBLP id, journal "ArXiv abs/...".
+  const blip = { title, authors: [{ name: 'Jean-Baptiste Alayrac' }, { name: 'Jeff Donahue' }], venue: 'International Conference on Machine Learning',
+    publicationVenue: { name: 'International Conference on Machine Learning', type: 'conference' }, year: 2022, publicationDate: '2022-01-28',
+    externalIds: { DOI: '10.48550/arXiv.2201.12086', DBLP: 'journals/corr/abs-2201-12086', ArXiv: '2201.12086' }, journal: { name: 'ArXiv', volume: 'abs/2201.12086' } };
+  const r = M.fromSemanticScholar(blip);
+  assert.deepEqual([r.itemType, r.container, r.doi, r.date, r.volume], ['conferencePaper', 'International Conference on Machine Learning', '', '', '']);
+  assert.equal(M.isPublished(r), true);
+  // Semantic Scholar's name for NeurIPS.
+  assert.equal(catalog.match({ itemType: 'conferencePaper', proceedingsTitle: 'Neural Information Processing Systems' }).entry.acronym, 'NeurIPS');
+  M.setCatalogVenue(venueOf);
+  try { assert.equal(M.selectCandidate(preprint, [{ record: preprint, source: 'identifier' }, { record: r, source: 'semanticscholar' }]).best.source, 'semanticscholar'); }
+  finally { M.setCatalogVenue(null); }
+  const ws = M.fromSemanticScholar({ ...blip, venue: 'ICML Workshop on Pre-training' });
+  assert.equal(ws.container, 'ICML Workshop on Pre-training');
+  assert.equal(catalog.match({ itemType: ws.itemType, proceedingsTitle: ws.container }).status === 'matched', false);
+  // A publisher DOI keeps its date and journal details.
+  const journal = M.fromSemanticScholar({ ...blip, publicationVenue: { name: 'IEEE Network', type: 'journal' }, venue: 'IEEE Network',
+    externalIds: { DOI: '10.1109/MNET.2025.1', ArXiv: '2201.12086' }, journal: { name: 'IEEE Network', volume: '39', pages: '1-8' } });
+  assert.deepEqual([journal.itemType, journal.doi, journal.date, journal.volume], ['journalArticle', '10.1109/MNET.2025.1', '2022-01-28', '39']);
 });

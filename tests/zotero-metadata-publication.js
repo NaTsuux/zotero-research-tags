@@ -12,7 +12,7 @@
     const scope = { Zotero, Services, setTimeout, clearTimeout };
     for (const file of ['metadata.js', 'metadata-main.js']) Services.scriptloader.loadSubScriptWithOptions('file://' + base + '../src/' + file, { target: scope, ignoreCache: true });
     const runtime = new scope.ResearchTagsMetadata(app);
-    runtime.setSetting('sources', 'crossref,openalex,semanticscholar,openreview,dblp');
+    runtime.setSetting('sources', 'crossref,openalex,semanticscholar,openreview');
     const item = new Zotero.Item('preprint');
     item.setField('title', "Dos and Don'ts of Machine Learning in Computer Security");
     item.setField('date', '2020-10-19');

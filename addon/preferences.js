@@ -164,7 +164,7 @@
     if (!root || root.dataset.bound) return;
     root.dataset.bound = '1';
     const pref = 'extensions.research-tags.metadata.sources';
-    const options = [['dblp', 'DBLP（计算机领域正式发表版本）'], ['crossref', 'Crossref'], ['openalex', 'OpenAlex'], ['semanticscholar', 'Semantic Scholar'], ['openreview', 'OpenReview']];
+    const options = [['crossref', 'Crossref'], ['openalex', 'OpenAlex'], ['semanticscholar', 'Semantic Scholar'], ['openreview', 'OpenReview']];
     const current = new Set(String(Zotero.Prefs.get(pref, true) || '').split(',').map(s => s.trim()).filter(Boolean));
     for (const [id, label] of options) {
       const line = el('label', 'rt-pref-line', root);
@@ -177,11 +177,11 @@
     });
   }
 
-  function bindEmail() {
-    const input = document.getElementById('research-tags-email');
+  function bindText(id, name) {
+    const input = document.getElementById(id);
     if (!input || input.dataset.bound) return;
     input.dataset.bound = '1';
-    const pref = 'extensions.research-tags.metadata.email';
+    const pref = 'extensions.research-tags.metadata.' + name;
     const value = Zotero.Prefs.get(pref, true);
     if (value != null) input.value = value;
     input.addEventListener('change', () => Zotero.Prefs.set(pref, input.value.trim(), true));
@@ -207,7 +207,9 @@
     let model = toModel(app.presets());
     render(root, model);
     bindSources();
-    bindEmail();
+    bindText('research-tags-email', 'email');
+    bindText('research-tags-s2-key', 'semanticScholarKey');
+    bindText('research-tags-openalex-key', 'openAlexKey');
     bindSimilarity();
     root.addEventListener('click', event => {
       const button = event.target.closest('button[data-action]');
