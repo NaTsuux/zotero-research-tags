@@ -11,6 +11,7 @@ assert set(aliases)<={e['id'] for e in catalog['entries']}
 bundle={'presets':json.loads((root/'config/tag-presets.json').read_text()),'catalog':catalog,'aliases':aliases}
 files={str(p.relative_to(root/'addon')):p.read_bytes() for p in (root/'addon').rglob('*') if p.is_file() and not p.name.startswith('.')}
 files['core.js']=(root/'src/core.js').read_bytes();files['main.js']=(root/'src/main.js').read_bytes()
+files['metadata.js']=(root/'src/metadata.js').read_bytes();files['metadata-main.js']=(root/'src/metadata-main.js').read_bytes()
 files['data.js']=('var ResearchTagsData = '+json.dumps(bundle,ensure_ascii=False,separators=(',',':'))+';\n').encode()
 # Dev-only test hook NEVER included in a release XPI.
 assert not any('smoke' in name or '.dev' in name for name in files)

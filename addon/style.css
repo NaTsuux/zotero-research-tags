@@ -8,6 +8,7 @@
 .rt-host section { margin:12px 0; }
 .rt-host h3 { font-size:13px; margin:0 0 7px; }
 .rt-host .rt-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.rt-host .rt-note { color:GrayText; margin:8px 0 4px; }
 .rt-host button { cursor:pointer; border:1px solid color-mix(in srgb, CanvasText 23%, Canvas); background:Canvas; color:CanvasText; border-radius:6px; padding:5px 9px; font:inherit; }
 .rt-host button:hover { border-color:Highlight; }
 .rt-host button:focus-visible { outline:2px solid Highlight; outline-offset:2px; }
@@ -20,5 +21,16 @@
 .rt-host details { margin:12px 0; border-top:1px solid color-mix(in srgb, CanvasText 15%, Canvas); padding-top:8px; }
 .rt-host summary { cursor:pointer; margin-bottom:8px; }
 .rt-host input[type=search],.rt-host textarea { width:100%; margin:8px 0; padding:7px; background:Field; color:FieldText; border:1px solid GrayText; border-radius:4px; }
+.rt-host textarea.rt-error { min-height:170px; font:12px/1.4 monospace; white-space:pre; }
 .rt-host textarea {font:12px/1.4 monospace;}
 .rt-host .rt-foot { margin-top:14px; }
+.rt-host .rt-review { border:1px solid color-mix(in srgb, CanvasText 18%, Canvas); border-radius:8px; padding:10px 12px; margin:10px 0; }
+.rt-host .rt-review > summary { margin:0 0 6px; }
+.rt-host .rt-review > summary strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; }
+.rt-host .rt-review-row { padding:6px 0; border-top:1px solid color-mix(in srgb, CanvasText 10%, Canvas); }
+.rt-host .rt-review-row:first-of-type { border-top:0; }
+.rt-host .rt-review-label { font-weight:500; margin-bottom:3px; }
+.rt-host .rt-review-new { color:color-mix(in srgb, CanvasText 78%, Canvas); }
+.rt-host .rt-choice { display:flex; align-items:flex-start; gap:6px; cursor:pointer; padding:2px 0; }
+.rt-host .rt-choice input { margin-top:3px; flex:0 0 auto; }
+.rt-host .rt-review > button { margin-top:8px; }

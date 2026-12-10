@@ -1,193 +1,83 @@
 {
-  "schemaVersion": 1,
-  "groups": [
-    {
-      "id": "status",
-      "label": "阅读状态",
-      "selection": "single",
-      "prefix": "状态/",
-      "options": [
-        {
-          "label": "待读",
-          "tag": "状态/待读"
-        },
-        {
-          "label": "在读",
-          "tag": "状态/在读"
-        },
-        {
-          "label": "已粗读",
-          "tag": "状态/已粗读"
-        },
-        {
-          "label": "已精读",
-          "tag": "状态/已精读"
-        }
-      ]
-    },
-    {
-      "id": "method",
-      "label": "方法",
-      "selection": "multiple",
-      "prefix": "方法/",
-      "options": [
-        {
-          "label": "图学习",
-          "tag": "方法/图学习"
-        },
-        {
-          "label": "LLM",
-          "tag": "方法/LLM"
-        },
-        {
-          "label": "对比学习",
-          "tag": "方法/对比学习"
-        },
-        {
-          "label": "多模态融合",
-          "tag": "方法/多模态融合"
-        },
-        {
-          "label": "流量预训练",
-          "tag": "方法/流量预训练"
-        },
-        {
-          "label": "数据增强",
-          "tag": "方法/数据增强"
-        },
-        {
-          "label": "检索增强",
-          "tag": "方法/检索增强"
-        },
-        {
-          "label": "元学习",
-          "tag": "方法/元学习"
-        },
-        {
-          "label": "持续学习",
-          "tag": "方法/持续学习"
-        },
-        {
-          "label": "双曲空间",
-          "tag": "方法/双曲空间"
-        },
-        {
-          "label": "智能体",
-          "tag": "方法/智能体"
-        }
-      ]
-    },
-    {
-      "id": "challenge",
-      "label": "研究挑战",
-      "selection": "multiple",
-      "prefix": "挑战/",
-      "options": [
-        {
-          "label": "跨域泛化",
-          "tag": "挑战/跨域泛化"
-        },
-        {
-          "label": "未知类别",
-          "tag": "挑战/未知类别"
-        },
-        {
-          "label": "概念漂移",
-          "tag": "挑战/概念漂移"
-        },
-        {
-          "label": "少样本与低标注",
-          "tag": "挑战/少样本与低标注"
-        },
-        {
-          "label": "类别不平衡",
-          "tag": "挑战/类别不平衡"
-        },
-        {
-          "label": "可解释性",
-          "tag": "挑战/可解释性"
-        },
-        {
-          "label": "实时与部署效率",
-          "tag": "挑战/实时与部署效率"
-        },
-        {
-          "label": "规避攻击",
-          "tag": "挑战/规避攻击"
-        },
-        {
-          "label": "数据质量与评估有效性",
-          "tag": "挑战/数据质量与评估有效性"
-        }
-      ]
-    },
-    {
-      "id": "data",
-      "label": "观测数据",
-      "selection": "multiple",
-      "prefix": "数据/",
-      "options": [
-        {
-          "label": "包序列",
-          "tag": "数据/包序列"
-        },
-        {
-          "label": "流统计",
-          "tag": "数据/流统计"
-        },
-        {
-          "label": "主机审计日志",
-          "tag": "数据/主机审计日志"
-        },
-        {
-          "label": "包与流融合",
-          "tag": "数据/包与流融合"
-        },
-        {
-          "label": "网页图像与文本",
-          "tag": "数据/网页图像与文本"
-        },
-        {
-          "label": "区块链交易",
-          "tag": "数据/区块链交易"
-        },
-        {
-          "label": "原始二进制",
-          "tag": "数据/原始二进制"
-        }
-      ]
-    },
-    {
-      "id": "priority",
-      "label": "优先级",
-      "selection": "multiple",
-      "prefix": "优先级/",
-      "options": [
-        {
-          "label": "近期必读",
-          "tag": "优先级/近期必读"
-        }
-      ]
-    }
+  "schemaVersion": 2,
+  "inbox": "00 收件箱",
+  "domains": [
+    {"id": "network", "label": "网络流量安全", "collection": "10 网络流量安全"},
+    {"id": "system", "label": "系统与其他安全", "collection": "20 系统与其他安全"},
+    {"id": "ml", "label": "机器学习", "collection": "30 机器学习"},
+    {"id": "llm", "label": "LLM", "collection": "40 LLM"},
+    {"id": "vision", "label": "视觉与多模态", "collection": "50 视觉与多模态"},
+    {"id": "other", "label": "学位论文与其他", "collection": "90 学位论文与其他"}
   ],
-  "extensionGroups": [
-    {
-      "id": "scenario",
-      "label": "场景",
-      "options": [
-        "场景/多标签页",
-        "场景/IoT",
-        "场景/车载网络",
-        "场景/LLM通信隐私"
-      ]
-    },
-    {
-      "id": "type",
-      "label": "文献类型",
-      "options": [
-        "类型/数据集",
-        "类型/综述与系统化分析"
-      ]
-    }
+  "groups": [
+    {"id": "status", "label": "状态", "selection": "single", "prefix": "状态/", "options": [
+      {"label": "在读", "tag": "状态/在读"},
+      {"label": "略读", "tag": "状态/略读"},
+      {"label": "精读", "tag": "状态/精读"}
+    ]},
+    {"id": "task", "label": "任务", "selection": "multiple", "prefix": "任务/", "options": [
+      {"label": "入侵检测", "tag": "任务/入侵检测", "domains": ["network"]},
+      {"label": "对抗规避", "tag": "任务/对抗规避", "domains": ["network"]},
+      {"label": "应用识别", "tag": "任务/应用识别", "domains": ["network"]},
+      {"label": "流量生成", "tag": "任务/流量生成", "domains": ["network"]},
+      {"label": "流量表征与基础模型", "tag": "任务/流量表征与基础模型", "domains": ["network"]},
+      {"label": "网站指纹", "tag": "任务/网站指纹", "domains": ["network"]},
+      {"label": "网络测量", "tag": "任务/网络测量", "domains": ["network"]},
+      {"label": "溯源", "tag": "任务/溯源", "domains": ["system"]},
+      {"label": "恶意软件检测", "tag": "任务/恶意软件检测", "domains": ["system"]},
+      {"label": "安全运营", "tag": "任务/安全运营", "domains": ["system"]}
+    ]},
+    {"id": "method", "label": "方法", "selection": "multiple", "prefix": "方法/", "options": [
+      {"label": "LLM", "tag": "方法/LLM"},
+      {"label": "元学习", "tag": "方法/元学习"},
+      {"label": "双曲空间", "tag": "方法/双曲空间"},
+      {"label": "图学习", "tag": "方法/图学习"},
+      {"label": "多模态融合", "tag": "方法/多模态融合"},
+      {"label": "对比学习", "tag": "方法/对比学习"},
+      {"label": "度量学习", "tag": "方法/度量学习"},
+      {"label": "强化学习", "tag": "方法/强化学习"},
+      {"label": "持续学习", "tag": "方法/持续学习"},
+      {"label": "数据增强", "tag": "方法/数据增强"},
+      {"label": "智能体", "tag": "方法/智能体"},
+      {"label": "检索增强", "tag": "方法/检索增强"},
+      {"label": "流量预训练", "tag": "方法/流量预训练"},
+      {"label": "视觉语言模型", "tag": "方法/视觉语言模型"}
+    ]},
+    {"id": "challenge", "label": "挑战", "selection": "multiple", "prefix": "挑战/", "options": [
+      {"label": "可解释性", "tag": "挑战/可解释性"},
+      {"label": "实时与部署效率", "tag": "挑战/实时与部署效率"},
+      {"label": "少样本与低标注", "tag": "挑战/少样本与低标注"},
+      {"label": "数据质量与评估有效性", "tag": "挑战/数据质量与评估有效性"},
+      {"label": "未知类别", "tag": "挑战/未知类别"},
+      {"label": "概念漂移", "tag": "挑战/概念漂移"},
+      {"label": "类别不平衡", "tag": "挑战/类别不平衡"},
+      {"label": "规避攻击", "tag": "挑战/规避攻击"},
+      {"label": "跨域泛化", "tag": "挑战/跨域泛化"}
+    ]},
+    {"id": "data", "label": "数据", "selection": "multiple", "prefix": "数据/", "options": [
+      {"label": "主机审计日志", "tag": "数据/主机审计日志"},
+      {"label": "包与流融合", "tag": "数据/包与流融合"},
+      {"label": "区块链交易", "tag": "数据/区块链交易"},
+      {"label": "原始二进制", "tag": "数据/原始二进制"},
+      {"label": "流统计", "tag": "数据/流统计"},
+      {"label": "网页图像与文本", "tag": "数据/网页图像与文本"}
+    ]},
+    {"id": "type", "label": "类型", "selection": "multiple", "prefix": "类型/", "options": [
+      {"label": "SoK与批判", "tag": "类型/SoK与批判"},
+      {"label": "学位论文", "tag": "类型/学位论文"},
+      {"label": "技术报告", "tag": "类型/技术报告"},
+      {"label": "数据集与基准", "tag": "类型/数据集与基准"},
+      {"label": "理论", "tag": "类型/理论"},
+      {"label": "综述", "tag": "类型/综述"}
+    ]},
+    {"id": "scenario", "label": "场景", "selection": "multiple", "prefix": "场景/", "options": [
+      {"label": "IoT", "tag": "场景/IoT"},
+      {"label": "LLM通信隐私", "tag": "场景/LLM通信隐私"},
+      {"label": "多标签页", "tag": "场景/多标签页"},
+      {"label": "车载网络", "tag": "场景/车载网络"}
+    ]},
+    {"id": "mark", "label": "标记", "selection": "multiple", "prefix": "", "options": [
+      {"label": "核心", "tag": "核心"}
+    ]}
   ]
 }

@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Research Tags · 科研标签",
-  "version": "0.1.0",
-  "description": "五类快捷标签与离线 CCF 目录匹配（2026年3月本地目录）",
+  "version": "0.4.0",
+  "description": "归档面板（领域集合与分面标签）、库体检、# 前缀、离线 CCF 目录匹配与自动元数据补全（DOI/Crossref/OpenAlex/S2/OpenReview）",
   "author": "natsuu",
   "applications": {
     "zotero": {

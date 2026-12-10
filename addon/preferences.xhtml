@@ -1,6 +1,36 @@
-<section xmlns="http://www.w3.org/1999/xhtml" class="main-section" style="font: 14px/1.6 system-ui, sans-serif;">
-  <p>从文献列表工具栏点击“科研标签”，或按 Ctrl/⌘+Shift+Y。</p>
-  <label><input id="research-tags-auto-ccf" type="checkbox" preference="extensions.research-tags.autoCCF" /> 新增或更新发表信息时自动匹配 CCF</label>
-  <p>内置用户提供的 2026 年 3 月目录，681 条记录。离线匹配，不需要 API Key。目录未精确匹配时，请在标签面板中手动确认。</p>
-  <p>五类标签选项可以在标签面板的“设置与标签选项”中编辑。等级按内置目录版本标记，不表示发表年份时的历史等级。</p>
+<section xmlns="http://www.w3.org/1999/xhtml" class="main-section">
+  <p>从文献列表工具栏点击“归档”，或按 Ctrl/⌘+Shift+Y。</p>
+  <h2>常规</h2>
+  <label class="rt-pref-line"><input id="research-tags-auto-ccf" type="checkbox" preference="extensions.research-tags.autoCCF" /> 新增或更新发表信息时自动匹配 CCF</label>
+  <label class="rt-pref-line"><input id="research-tags-ethereal-prefix" type="checkbox" preference="extensions.research-tags.etherealPrefix" /> 为所有标签添加 “#” 前缀（兼容 Ethereal Style 的 # 标签列与嵌套标签）</label>
+  <p class="rt-hint">开启后新写入的标签形如 #状态/在读、#等级/CCFA；已有的同义标签会在下次读写时自动迁移。CCF 未匹配时，期刊、会议与预印本条目写入“等级/未知”。</p>
+  <h2>元数据补全</h2>
+  <label class="rt-pref-line"><input id="research-tags-meta-auto" type="checkbox" preference="extensions.research-tags.metadata.auto" /> 新增或关键字段变化时自动补全元数据</label>
+  <label class="rt-pref-line"><input id="research-tags-meta-overwrite" type="checkbox" preference="extensions.research-tags.metadata.overwrite" /> 允许覆盖已有非空字段及升级为正式版（关闭则仅补同版本空缺字段）</label>
+  <label class="rt-pref-line"><input id="research-tags-meta-pdf" type="checkbox" preference="extensions.research-tags.metadata.pdf" /> 从本地 PDF 全文提取 DOI/arXiv（不联网、不上传 PDF）</label>
+  <label class="rt-pref-line">标题检索最低相似度（0–1，默认 0.7）
+    <input id="research-tags-similarity" type="number" min="0" max="1" step="0.05" />
+  </label>
+  <label class="rt-pref-line">礼貌邮箱（Crossref / OpenAlex，可留空）
+    <input id="research-tags-email" type="text" placeholder="you@example.com" />
+  </label>
+  <fieldset class="rt-fieldset">
+    <legend>标题检索来源（用于追踪正式发表版本）</legend>
+    <div id="research-tags-sources"></div>
+  </fieldset>
+  <p class="rt-hint">找到 arXiv 后仍继续查找正式发表版本；仅找到预印本时保留预印本。标题相似度以外还校验作者和版本，降低阈值不会绕过身份校验。正式版日期按来源保留到年、月或日；升级时会清除旧预印本 DOI 等不适用字段。可在补全面板检查变更或“还原此篇”，撤销记录跨重启保留。</p>
+  <details class="rt-pref-details">
+    <summary>词表（领域与标签选项，默认隐藏，点击展开编辑）</summary>
+    <div id="research-tags-groups"></div>
+    <div class="rt-actions">
+      <button id="research-tags-save" type="button">保存词表</button>
+      <button id="research-tags-reset" type="button">恢复默认词表</button>
+    </div>
+    <p id="research-tags-status" class="rt-status" role="status"></p>
+  </details>
+  <details class="rt-pref-details">
+    <summary>CCF 目录说明</summary>
+    <p>内置用户提供的 2026 年 3 月目录，681 条记录。离线匹配，不需要 API Key。目录未精确匹配时，可在标签面板手动搜索确认，或直接手动选择 CCFA–CCFD / 未知。</p>
+    <p class="rt-hint">等级按内置目录版本标记，不表示发表年份时的历史等级。已有论文标签不会因修改选项而改变。</p>
+  </details>
 </section>
