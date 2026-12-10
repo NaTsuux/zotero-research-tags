@@ -3,7 +3,7 @@ var scope;
 async function startup({ rootURI }) {
   await Zotero.initializationPromise;
   scope = { Zotero, Services, ChromeUtils, IOUtils, PathUtils, Cc, Ci };
-  for (const name of ['core.js', 'data.js', 'metadata.js', 'metadata-main.js', 'main.js']) {
+  for (const name of ['core.js', 'data.js', 'metadata.js', 'metadata-main.js', 'vocab-main.js', 'main.js']) {
     Services.scriptloader.loadSubScript(rootURI + name, scope);
   }
   app = new scope.ResearchTagsApp(rootURI);

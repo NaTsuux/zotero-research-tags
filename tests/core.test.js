@@ -85,31 +85,119 @@ test('validate presets prohibits duplicates and wrong exclusive groups', () => {
 });
 test('validate presets rejects bad structure', () => {
   const mut = fn => { const v = structuredClone(presets); fn(v); return v; };
+  const g = id => v => v.groups.find(x => x.id === id);
   assert.throws(() => C.validatePresets({ ...presets, schemaVersion: 1 }));
-  assert.throws(() => C.validatePresets(mut(v => { v.groups[1].options[0].domains = ['nope']; })));
+  assert.throws(() => C.validatePresets(mut(v => { g('task')(v).options[0].domains = ['nope']; })));
   assert.throws(() => C.validatePresets(mut(v => { v.domains[1].collection = v.domains[0].collection; })));
-  assert.throws(() => C.validatePresets(mut(v => { v.groups.pop(); })));
-  assert.throws(() => C.validatePresets(mut(v => { v.groups[0].selection = 'multiple'; })));
-  assert.throws(() => C.validatePresets(mut(v => { v.groups[7].prefix = '核心/'; })));
+  assert.throws(() => C.validatePresets(mut(v => { g('mark')(v).prefix = '核心/'; })), 'tags must start with the prefix');
+  assert.throws(() => C.validatePresets(mut(v => { g('mark')(v).prefix = g('status')(v).prefix; })), 'prefixes are unique');
+  assert.throws(() => C.validatePresets(mut(v => { g('mark')(v).id = 'status'; })), 'ids are unique');
+  assert.throws(() => C.validatePresets(mut(v => { g('task')(v).selection = 'both'; })));
+  assert.throws(() => C.validatePresets(mut(v => { g('task')(v).prefix = '等级/'; g('task')(v).options = []; })), 'CCF prefix is reserved');
+  assert.throws(() => C.validatePresets(mut(v => { g('mark')(v).options[0].tag = '#核心'; })));
+  assert.throws(() => C.validatePresets(mut(v => { g('mark')(v).options[0].color = 'red'; })));
+  assert.throws(() => C.validatePresets(mut(v => { g('mark')(v).options[0].color = '#FFF'; })));
+  // Tags are unique across groups, not only inside one.
+  assert.throws(() => C.validatePresets(mut(v => { g('type')(v).options.push({ label: 'x', tag: '类型/综述' }); })));
 });
-test('default presets: seven top-level collections and no priority group', () => {
+test('validate presets allows a free number of groups, empty groups and optional fields', () => {
+  const v = structuredClone(presets);
+  v.groups = v.groups.filter(x => x.id !== 'scenario' && x.id !== 'data');
+  v.groups.push({ id: 'g1', label: '新', selection: 'single', prefix: '新/', options: [] });
+  v.groups.push({ id: 'g2', label: '另', selection: 'multiple', prefix: '另/', options: [{ label: 'a', tag: '另/a' }] });
+  assert.equal(C.validatePresets(v), v);
+  // A 0.4.0 stored vocabulary (no colors, multiple 标记 group) still validates.
+  const old = structuredClone(presets); const mark = old.groups.find(x => x.id === 'mark');
+  mark.selection = 'multiple'; mark.options = [{ label: '核心', tag: '核心' }]; for (const gr of old.groups) for (const o of gr.options) delete o.color;
+  assert.equal(C.validatePresets(old), old);
+});
+test('at most nine colored options', () => {
+  const v = structuredClone(presets), extra = [...Array(10).keys()].map(i => ({ label: 'c' + i, tag: '任务/c' + i, color: '#112233' }));
+  v.groups.find(x => x.id === 'task').options = extra.slice(0, 7);
+  assert.throws(() => C.validatePresets(v), /彩色/);          // 7 + 在读/精读/核心/水 = 11
+  v.groups.find(x => x.id === 'task').options = extra.slice(0, 5);
+  assert.equal(C.validatePresets(v), v);                       // exactly 9
+});
+test('default presets: seven top-level collections, quality mark under status', () => {
   assert.deepEqual([presets.inbox, ...presets.domains.map(d => d.collection)], ['00 收件箱', '10 网络流量安全', '20 系统与其他安全', '30 机器学习', '40 LLM', '50 视觉与多模态', '90 学位论文与其他']);
-  assert.ok(!presets.groups.some(g => g.id === 'priority'));
+  assert.deepEqual(presets.groups.map(g => g.label), ['状态', '标记', '任务', '方法', '挑战', '数据', '类型', '场景']);
   assert.deepEqual(grp('status').options.map(o => o.label), ['在读', '略读', '精读']);
-  assert.deepEqual(C.tagEdit([], grp('mark'), '核心', 'add', '#'), [tag('#核心')]);
-  assert.deepEqual(C.tagEdit([tag('#核心')], grp('mark'), '核心', 'remove', '#'), []);
+  assert.deepEqual(grp('mark').options.map(o => o.label), ['核心', '水']);
+  assert.equal(grp('mark').selection, 'single');
+  assert.deepEqual(C.coloredTags(presets, '#').map(c => c.name), ['#状态/在读', '#状态/精读', '#核心', '#水']);
 });
-const taskNames = (placements, present) => C.visibleOptions(grp('task'), placements, present).map(o => o.label);
-test('domain filtering of options', () => {
-  const net = { inbox: false, domains: ['network'] }, sys = { inbox: false, domains: ['system'] }, ml = { inbox: false, domains: ['ml'] };
-  assert.ok(taskNames([net]).includes('入侵检测') && !taskNames([net]).includes('溯源'));
-  assert.ok(taskNames([sys]).includes('溯源') && !taskNames([sys]).includes('入侵检测'));
-  assert.ok(taskNames([net, sys]).includes('入侵检测') && taskNames([net, sys]).includes('溯源'));
-  assert.deepEqual(taskNames([ml]), []);
-  assert.equal(taskNames([{ inbox: true, domains: [] }]).length, grp('task').options.length);
-  assert.equal(taskNames([net, { inbox: false, domains: [] }]).length, grp('task').options.length);
-  assert.ok(taskNames([ml], new Set(['任务/溯源'])).includes('溯源'));
-  assert.equal(C.visibleOptions(grp('method'), [ml]).length, grp('method').options.length);
+test('mark is single choice: 核心 and 水 replace each other without touching other tags', () => {
+  const m = grp('mark');
+  assert.deepEqual(C.tagEdit([], m, '核心', 'add', '#'), [tag('#核心')]);
+  assert.deepEqual(C.tagEdit([tag('#核心'), tag('#方法/LLM'), tag('plain')], m, '水', 'add', '#'), C.tagsSorted([tag('#水'), tag('#方法/LLM'), tag('plain')]));
+  assert.deepEqual(C.tagEdit([tag('核心')], m, '水', 'add', '#'), [tag('#水')]);
+  assert.deepEqual(C.tagEdit([tag('#水')], m, '水', 'remove', '#'), []);
+  assert.deepEqual(C.tagEdit([tag('#状态/在读')], m, '核心', 'add', ''), C.tagsSorted([tag('#状态/在读'), tag('核心')]));
+  assert.equal(C.undoPatch([tag('#水')], [tag('#核心')], [tag('#水')]).ok, true);
+});
+const names = (id, placements, present) => C.visibleOptions(grp(id), placements, present).map(o => o.label);
+const at = (...domains) => ({ inbox: false, domains });
+test('every option of method/challenge/data/scenario/task states its domains; status, mark and type are universal', () => {
+  for (const id of ['task', 'method', 'challenge', 'data', 'scenario']) assert.ok(grp(id).options.every(o => o.domains?.length), id);
+  for (const id of ['status', 'mark', 'type']) assert.ok(grp(id).options.every(o => !o.domains), id);
+});
+test('domain filtering of options, including hiding a whole group', () => {
+  const net = at('network'), sys = at('system'), ml = at('ml'), llm = at('llm'), vis = at('vision'), other = at('other');
+  assert.ok(names('task', [net]).includes('入侵检测') && !names('task', [net]).includes('溯源'));
+  assert.ok(names('task', [sys]).includes('溯源') && !names('task', [sys]).includes('流量生成'));
+  assert.ok(names('task', [net, sys]).includes('溯源') && names('task', [net, sys]).includes('流量生成'));
+  // Different domains see different method options.
+  assert.ok(names('method', [llm]).includes('指令微调与对齐') && !names('method', [net]).includes('指令微调与对齐'));
+  assert.ok(names('method', [vis]).includes('视觉语言模型') && !names('method', [ml]).includes('视觉语言模型'));
+  assert.ok(names('method', [net]).includes('流量预训练') && !names('method', [llm]).includes('流量预训练'));
+  // A group with nothing for the domain is hidden entirely (empty list).
+  assert.deepEqual(names('task', [ml]), []);
+  assert.deepEqual(names('data', [llm]), []);
+  assert.deepEqual(names('scenario', [other]), []);
+  // Unrestricted groups show everywhere.
+  for (const p of [ml, llm, vis, other]) { assert.equal(names('status', [p]).length, 3); assert.equal(names('mark', [p]).length, 2); assert.equal(names('type', [p]).length, 6); }
+  // Inbox (or an unfiled paper, even mixed into a selection) shows everything.
+  for (const id of ['task', 'method', 'challenge', 'data', 'scenario']) {
+    assert.equal(names(id, [{ inbox: true, domains: [] }]).length, grp(id).options.length);
+    assert.equal(names(id, [net, { inbox: false, domains: [] }]).length, grp(id).options.length);
+  }
+  // Tags a paper already has stay visible.
+  assert.deepEqual(names('task', [ml], new Set(['任务/溯源'])), ['溯源']);
+});
+test('every option listed under a domain was either used there or has an explicit assignment', () => {
+  // Spot checks of values used in the library: 方法/视觉语言模型 only in 50, 理论 universal, 双曲空间 in 30 and 50.
+  const where = (id, label) => grp(id).options.find(o => o.label === label).domains;
+  assert.deepEqual(where('method', '视觉语言模型'), ['vision']);
+  assert.deepEqual(where('method', '双曲空间'), ['ml', 'vision']);
+  assert.ok(where('challenge', '跨域泛化').includes('vision') && where('challenge', '跨域泛化').includes('ml'));
+  assert.ok(where('task', '网站指纹').includes('system'));
+  for (const d of ['ml', 'llm', 'vision']) assert.ok(presets.groups.find(x => x.id === 'method').options.filter(o => o.domains.includes(d)).length >= 5, d);
+});
+test('color plan: sets wanted tags at vocabulary positions, leaves other colored tags, writes nothing when consistent', () => {
+  const wanted = C.coloredTags(presets, '#');
+  const have = [{ name: '#状态/在读', color: '#FF8C19' }, { name: '#状态/精读', color: '#2EA8E5' }, { name: '#核心', color: '#E04646' }];
+  assert.deepEqual(C.colorPlan(wanted, have), [{ name: '#水', color: '#999999', position: 3 }]);
+  assert.deepEqual(C.colorPlan(wanted, [...have, { name: '#水', color: '#999999' }]), []);
+  assert.deepEqual(C.colorPlan(wanted, [...have, { name: '#水', color: '#999999'.toLowerCase() }]), []);
+  assert.deepEqual(C.colorPlan(wanted, []).map(o => [o.name, o.position]), [['#状态/在读', 0], ['#状态/精读', 1], ['#核心', 2], ['#水', 3]]);
+  // A user's own colored tag in front pushes ours back: positions are the vocabulary index, applied in sequence.
+  const mine = { name: '#mine', color: '#112233' };
+  const ops = C.colorPlan(wanted, [mine, ...have]);
+  assert.deepEqual(ops.map(o => [o.name, o.position]), [['#状态/在读', 0], ['#状态/精读', 1], ['#核心', 2], ['#水', 3]]);
+  assert.ok(!ops.some(o => o.name === '#mine'));
+  // A changed color is rewritten in place; a dropped color is cleared only if the tag is no longer wanted.
+  assert.deepEqual(C.colorPlan(wanted, [{ ...have[0], color: '#000000' }, ...have.slice(1)]).map(o => o.name), ['#状态/在读', '#水']);
+  assert.deepEqual(C.colorPlan([], [mine, ...have], ['#核心']), [{ name: '#核心', color: false }]);
+  assert.deepEqual(C.colorPlan(wanted, [...have], ['#核心']).map(o => o.color === false), [false]);
+});
+test('rename plan: only real renames, counts attached, chains and swaps rejected', () => {
+  const count = { '方法/LLM': 11, '任务/溯源': 4 };
+  assert.deepEqual(C.renamePlan([{ from: '方法/LLM', to: '方法/大模型' }, { from: '任务/溯源', to: '任务/溯源' }, { from: '', to: 'x' }], f => count[f]),
+    [{ from: '方法/LLM', to: '方法/大模型', count: 11 }]);
+  assert.deepEqual(C.renamePlan([]), []);
+  assert.throws(() => C.renamePlan([{ from: 'a', to: 'b' }, { from: 'b', to: 'a' }]));
+  assert.throws(() => C.renamePlan([{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }]));
+  assert.throws(() => C.renamePlan([{ from: 'a', to: 'c' }, { from: 'b', to: 'c' }]));
 });
 test('collection plan moves between inbox and domains', () => {
   assert.deepEqual(C.collectionPlan(['00 收件箱', 'mine'], 'network', presets), { add: ['10 网络流量安全'], remove: ['00 收件箱'] });

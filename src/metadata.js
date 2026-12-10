@@ -240,7 +240,8 @@
   // A record that only describes a preprint/repository version (arXiv, bioRxiv, ...).
   // Identity is decided by the item type and venue, not by the DOI/URL: many formally published
   // papers legitimately carry an arXiv DOI or link.
-  const PREPRINT_RE = /arxiv|biorxiv|medrxiv|preprint|ssrn|researchgate|zenodo|osf\b|hal\b/i;
+  // DBLP and OpenReview call arXiv "CoRR"; OpenReview also mirrors DBLP's "OpenReview.net/Archive" and IACR ePrint.
+  const PREPRINT_RE = /arxiv|biorxiv|medrxiv|preprint|ssrn|researchgate|zenodo|osf\b|hal\b|\bcorr\b|eprint|openreview\.net\/archive/i;
   function isPreprint(record) {
     if (!record) return false;
     if (record.itemType === 'preprint') return true;
@@ -250,18 +251,29 @@
   function isPublishedType(type) { return PUBLISHED_TYPES.includes(text(type)); }
   function isPreprintDOI(doi) { return /^10\.48550\/arxiv\./i.test(cleanDOI(doi)); }
   function isPublished(record) { return !!record && isPublishedType(record.itemType) && !isPreprint(record) && !!(text(record.container) || (cleanDOI(record.doi) && !isPreprintDOI(record.doi))); }
+  // The Zotero runtime installs the CCF catalog here, so "NeurIPS 2023", "Advances in Neural Information
+  // Processing Systems 36" and "neural information processing systems" are recognised as one venue.
+  let catalogVenue = () => null;
+  function setCatalogVenue(fn) { catalogVenue = fn || (() => null); }
   function samePublication(a, b) {
     if (!a || !b || isPreprint(a) !== isPreprint(b)) return false;
     const x = cleanDOI(a.doi).toLowerCase(), y = cleanDOI(b.doi).toLowerCase();
     if (x && y && !isPreprintDOI(x) && !isPreprintDOI(y)) return x === y;
-    if (a.itemType && b.itemType && a.itemType !== b.itemType) return false;
     const venue = value => norm(value).replace(/\b(?:19|20)\d{2}\b/g, '').trim();
     const av = venue(a.container), bv = venue(b.container);
-    const sameURL = text(a.url) && text(a.url).replace(/\/$/, '') === text(b.url).replace(/\/$/, '');
-    const venueWords = value => value.split(' ').filter(w => !/^(?:\d+|\d+(?:st|nd|rd|th)|symposium|conference|international|proceedings|the|of|on)$/.test(w));
-    const aw = venueWords(av), bw = venueWords(bv);
-    const contained = aw.length >= 2 && bw.length >= 2 && (aw.every(w => bw.includes(w)) || bw.every(w => aw.includes(w)));
-    if (av && bv && titleSimilarity(av, bv) < 0.75 && !sameURL && !contained) return false;
+    // Translators often save conference papers as journal articles, so one catalog venue outranks the item type.
+    const ca = av && catalogVenue(a), cb = bv && catalogVenue(b);
+    if (ca && cb) { if (ca !== cb) return false; }
+    else {
+      if (a.itemType && b.itemType && a.itemType !== b.itemType) return false;
+      const sameURL = text(a.url) && text(a.url).replace(/\/$/, '') === text(b.url).replace(/\/$/, '');
+      const venueWords = value => value.split(' ').filter(w => !/^(?:\d+|\d+(?:st|nd|rd|th)|symposium|conference|international|proceedings|the|of|on)$/.test(w));
+      const aw = venueWords(av), bw = venueWords(bv);
+      const contained = aw.length >= 2 && bw.length >= 2 && (aw.every(w => bw.includes(w)) || bw.every(w => aw.includes(w)));
+      // DBLP-style abbreviations: "IEEE Netw." is "IEEE Network", word by word as prefixes in order.
+      const abbreviates = (s, l) => { let i = 0; for (const w of s) { while (i < l.length && !l[i].startsWith(w)) i++; if (i++ >= l.length) return false; } return s.length >= 2; };
+      if (av && bv && titleSimilarity(av, bv) < 0.75 && !sameURL && !contained && !abbreviates(aw, bw) && !abbreviates(bw, aw)) return false;
+    }
     const ay = yearOf(a.date), by = yearOf(b.date);
     if (ay && by && Math.abs(ay - by) > 1) return false;
     return true;
@@ -438,7 +450,9 @@
       itemType: type, title: work.display_name || work.title, creators: authors,
       date: formal && primaryPreprint ? '' : m ? formatDateParts(+m[1], +m[2], +m[3]) : (work.publication_year ? String(work.publication_year) : ''),
       container: source && source.display_name, publisher: source && source.host_organization_name,
-      doi: work.doi, issn: source && source.issn_l, language: work.language, url: location.landing_page_url || work.doi || work.id,
+      // Without a publisher DOI, OpenAlex reports a repository copy's DOI (ETH, Cambridge Apollo) as the work DOI.
+      doi: locations.some(l => l && l.source && l.source.type === 'repository' && l.landing_page_url === work.doi) ? '' : work.doi,
+      issn: source && source.issn_l, language: work.language, url: location.landing_page_url || work.doi || work.id,
       volume: work.biblio && work.biblio.volume, issue: work.biblio && work.biblio.issue,
       pages: work.biblio && [work.biblio.first_page, work.biblio.last_page].filter(Boolean).join('-'),
       abstractNote: ''
@@ -469,16 +483,26 @@
     if (!note) return null;
     const c = note.content || {};
     const val = k => (c[k] && (c[k].value !== undefined ? c[k].value : c[k]));
-    const authors = (val('authors') || []).map(name => {
-      const parts = text(name).split(/\s+/);
-      return { firstName: parts.length > 1 ? parts.slice(0, -1).join(' ') : '', lastName: parts.length > 1 ? parts[parts.length - 1] : text(name), creatorType: 'author' };
+    // "Public_Article" notes list authors as { fullname, username } objects instead of strings.
+    const authors = (val('authors') || []).map(a => {
+      const name = text(a && typeof a === 'object' ? a.fullname : a), parts = name.split(/\s+/);
+      return { firstName: parts.length > 1 ? parts.slice(0, -1).join(' ') : '', lastName: parts.length > 1 ? parts[parts.length - 1] : name, creatorType: 'author' };
     }).filter(a => a.lastName);
-    const venue = text(val('venue') || val('venueid'));
-    const type = !venue || /(?:submitted|submission|under review|withdrawn|rejected)/i.test(venue) ? 'preprint' : /journal/i.test(venue) ? 'journalArticle' : 'conferencePaper';
+    const venue = text(val('venue') || val('venueid')), bib = text(val('_bibtex'));
+    // The note's BibTeX tells journal from proceedings ("IEEE Netw. 2025" mirrored from DBLP is an @article) and names
+    // the proceedings ("Thirty-seventh Conference on Neural Information Processing Systems") behind a label such as
+    // "NeurIPS 2023 poster".
+    const type = !venue || PREPRINT_RE.test(venue) || /(?:submitted|submission|under review|withdrawn|rejected)/i.test(venue) ? 'preprint'
+      : /^\s*@article\b/i.test(bib) || /journal/i.test(venue) ? 'journalArticle'
+      // Author-uploaded "Public_Article" notes without BibTeX ("IEEE Network") do not say which kind they are.
+      : /\/public_article$/i.test(text(val('venueid'))) && !/^\s*@inproceedings\b/i.test(bib) ? '' : 'conferencePaper';
+    const booktitle = (/\b(?:booktitle|journal)\s*=\s*\{([^{}]*)\}/i.exec(bib) || [])[1];
+    // DBLP mirrors are created on January 1st of the listed year; that is not an upload date.
+    const mirrored = /^dblp\.org\//i.test(text(val('venueid')));
     return normalizeRecord({
       itemType: type, title: val('title'), creators: authors,
-      date: val('publication_date') || val('date') || (type === 'preprint' && note.cdate ? new Date(note.cdate).toISOString().slice(0, 10) : (venue.match(/\b(?:19|20)\d{2}\b/) || [''])[0]),
-      container: venue, publisher: '', place: '',
+      date: val('publication_date') || val('date') || (type === 'preprint' && note.cdate && !mirrored ? new Date(note.cdate).toISOString().slice(0, 10) : (venue.match(/\b(?:19|20)\d{2}\b/) || [''])[0]),
+      container: type !== 'preprint' ? booktitle || venue : /\bcorr\b/i.test(venue) ? 'arXiv' : venue, publisher: '', place: '',
       doi: '', url: note.forum ? 'https://openreview.net/forum?id=' + note.forum : '',
       abstractNote: val('abstract')
     });
@@ -504,7 +528,7 @@
     CORE_FIELDS, MERGE_FIELDS, PUBLICATION_TYPES, FIELD_LABELS, containerFieldFor, publisherFieldFor, fieldFor, applicableFields,
     fieldLabel, displayValue, norm, cleanDOI, normalizeDate, normalizePages, normalizeSerial, normalizeISSN, normalizeLanguage,
     normalizeCreators, normalizeRecord, completeness, titleSimilarity, authorMatch, yearMatch, accept, merge, mergeSources, reviewFrom, selectCandidate,
-    isPreprint, isPublishedType, isPreprintDOI, isPublished, samePublication, fromDBLP,
+    isPreprint, isPublishedType, isPreprintDOI, isPublished, samePublication, setCatalogVenue, fromDBLP,
     formatDateParts, yearOf, fromTranslator, fromCrossref, fromOpenAlex, fromSemanticScholar, fromOpenReview,
     crossrefType, openAlexType
   };

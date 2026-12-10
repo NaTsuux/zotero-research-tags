@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Research Tags · 科研标签",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "归档面板（领域集合与分面标签）、库体检、# 前缀、离线 CCF 目录匹配与自动元数据补全（DOI/Crossref/OpenAlex/S2/OpenReview）",
   "author": "natsuu",
   "applications": {

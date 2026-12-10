@@ -19,6 +19,10 @@ var ResearchTagsMetadata = class {
     this.identifierTimeoutMs = 30000;
     this.itemTimeoutMs = 120000;
     this.repairableTypes = [...this.meta.PUBLICATION_TYPES, 'document', 'manuscript'];
+    if (app.catalog) this.meta.setCatalogVenue(r => {
+      const m = app.catalog.match({ itemType: r.itemType, publicationTitle: r.container, proceedingsTitle: r.container });
+      return m.status === 'matched' ? m.entry.id : null;
+    });
   }
   recordError(where, e) {
     const entry = { where, message: String((e && e.message) || e), stack: String((e && e.stack) || ''), time: new Date().toISOString() };
@@ -121,11 +125,12 @@ var ResearchTagsMetadata = class {
     const isbn = String(get('ISBN') || '').trim(); if (isbn) ids.ISBN = isbn;
     // First occurrence wins: extractIdentifiers on a full paper returns every DOI in the
     // references, and a later one must never overwrite the paper's own identifier.
-    const absorb = value => {
-      try { for (const id of Zotero.Utilities.extractIdentifiers(String(value || ''))) for (const key of Object.keys(id)) if (!ids[key]) ids[key] = id[key]; }
+    const absorb = (value, arXiv = true) => {
+      try { for (const id of Zotero.Utilities.extractIdentifiers(String(value || ''))) for (const key of Object.keys(id)) if (!ids[key] && (arXiv || key !== 'arXiv')) ids[key] = id[key]; }
       catch (_) {}
     };
-    absorb(get('extra')); absorb(get('url'));
+    // Publisher URLs such as ieeexplore.ieee.org/document/9441498 look like old-style arXiv IDs.
+    absorb(get('extra')); absorb(get('url'), /arxiv\.org\//i.test(get('url')));
     if (!ids.DOI && !ids.arXiv && !ids.PMID) {
       // Only the first page is scanned, where the paper's own identifiers live.
       const text = await this.pdfText(item); if (text) absorb(text.slice(0, 4000));
@@ -304,7 +309,8 @@ var ResearchTagsMetadata = class {
     }));
     await Promise.all(initial);
     const identity = current.title ? current : { ...current, title: candidates[0]?.record.title || '', creators: candidates[0]?.record.creators || current.creators };
-    const title = identity.title;
+    // BibTeX case-protection braces ({DNN}) are not part of the title and only disturb search engines.
+    const title = identity.title.replace(/[{}]/g, '');
     if (title) {
       const author = (identity.creators[0] && (identity.creators[0].lastName || identity.creators[0].name)) || '';
       const sources = this.sources();
@@ -319,7 +325,7 @@ var ResearchTagsMetadata = class {
     const floor = this.similarityFloor();
     // Some DOI-less venues are absent from Crossref and DBLP may be unavailable.
     // Follow venue evidence from a title/author-verified record to the publisher's own search.
-    const usenixHint = /usenix/i.test(current.container || '') || candidates.some(c =>
+    const usenixHint = /usenix/i.test((current.container || '') + ' ' + current.url) || candidates.some(c =>
       this.meta.accept(identity, c.record, { titleFloor: Math.max(floor, 0.9) }).ok
       && /usenix/i.test([c.record.container, ...(c.record.publicationHints || [])].join(' ')));
     if (title && usenixHint) await run('publisher', () => this.usenix(title));

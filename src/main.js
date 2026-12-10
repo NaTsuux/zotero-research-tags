@@ -11,6 +11,7 @@ var ResearchTagsApp = class {
     this.pref = 'extensions.research-tags.';
     this.statePath = PathUtils.join(Services.dirsvc.get('ProfD', Ci.nsIFile).path, 'research-tags-state.json');
     this.metadata = new ResearchTagsMetadata(this);
+    this.vocab = new ResearchTagsVocab(this);
     this.metaCore = ResearchTagsMeta;
   }
   setting(name, fallback) {
@@ -63,6 +64,7 @@ var ResearchTagsApp = class {
       for (const id of ids) if (!this.suppress.has(Number(id))) this.schedule(Number(id));
     } }, ['item'], 'research-tags');
     for (const w of Zotero.getMainWindows()) this.attach(w);
+    this.vocab.syncColors().catch(e => Zotero.logError(e));
     await Zotero.PreferencePanes.register({
       pluginID: 'research-tags@natsuu.local', id: 'research-tags-preferences', label: '科研标签',
       src: this.rootURI + 'preferences.xhtml', scripts: [this.rootURI + 'preferences.js'],
@@ -413,6 +415,13 @@ var ResearchTagsApp = class {
         b.setAttribute('aria-pressed', partial ? 'mixed' : String(all)); b.title = all ? '从所选论文全部移除' : '给所选论文全部添加';
         if (partial) { const remove = btn('−', row, () => this.action(win, () => this.editTags(s.ids, group, option.tag, 'remove'))); remove.title = '从所选论文全部移除 ' + option.label; }
       }
+      // New options default to the domains of the selected papers; a paper in the inbox means all domains.
+      const where = placements.some(p => p.inbox || !p.domains.length) ? [] : [...new Set(placements.flatMap(p => p.domains))];
+      btn('＋', row, () => {
+        const name = { value: '' };
+        if (Services.prompt.prompt(win, '新增选项', `在「${group.label}」新增选项（适用：${where.length ? presets.domains.filter(d => where.includes(d.id)).map(d => d.label).join('、') : '所有领域'}）`, name, null, { value: false }))
+          this.action(win, () => this.vocab.addOption(group.id, name.value, where));
+      }, !items.length).title = '在「' + group.label + '」新增选项';
     }
     const health = el('details'); el('summary', '库体检 · 只读', health); if (s.health) health.open = true;
     btn('扫描用户库', health, () => this.action(win, async () => { s.health = await this.healthScan(); return `已扫描 ${s.health.total} 篇常规条目`; }));
@@ -471,10 +480,10 @@ var ResearchTagsApp = class {
     const prefs = el('details'); el('summary', '设置', prefs);
     btn('打开 Zotero 设置 → 科研标签', prefs, () => Promise.resolve(
       Zotero.Utilities.Internal.openPreferences('research-tags-preferences')).catch(e => Zotero.logError(e)));
-    el('p', `词表、# 前缀与自动匹配开关都在 Zotero 设置中。来源：${this.catalog.data.sourceFile}；期刊、会议与预印本未匹配时写入“等级/未知”。`, prefs);
+    el('p', `词表（类别、选项、领域、颜色）、# 前缀与自动匹配开关都在 Zotero 设置中。来源：${this.catalog.data.sourceFile}；期刊、会议与预印本未匹配时写入“等级/未知”。`, prefs);
     const foot = el('div'); foot.className = 'rt-foot';
     btn('撤销上一步', foot, () => this.action(win, () => this.undo()), !this.history.length);
-    el('small', '本地匹配 · 不发送论文内容 · v0.4.0', foot);
+    el('small', '本地匹配 · 不发送论文内容 · v0.5.0', foot);
   }
   async renderMeta(win) {
     const s = this.windows.get(win); if (!s) return;
@@ -542,6 +551,6 @@ var ResearchTagsApp = class {
     btn('打开 Zotero 设置 → 科研标签', prefs, () => Promise.resolve(
       Zotero.Utilities.Internal.openPreferences('research-tags-preferences')).catch(e => Zotero.logError(e)));
     el('p', '来源、礼貌邮箱、自动与覆盖开关都在 Zotero 设置中；只发送题录字段，不上传 PDF。', prefs).className = 'rt-note';
-    const foot = el('div'); foot.className = 'rt-foot'; el('small', 'DOI/arXiv/PMID · Crossref/OpenAlex/S2/OpenReview · v0.4.0', foot);
+    const foot = el('div'); foot.className = 'rt-foot'; el('small', 'DOI/arXiv/PMID · Crossref/OpenAlex/S2/OpenReview · v0.5.0', foot);
   }
 };
