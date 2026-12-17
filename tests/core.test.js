@@ -102,7 +102,7 @@ test('validate presets rejects bad structure', () => {
 });
 test('validate presets allows a free number of groups, empty groups and optional fields', () => {
   const v = structuredClone(presets);
-  v.groups = v.groups.filter(x => x.id !== 'scenario' && x.id !== 'data');
+  v.groups = v.groups.filter(x => x.id !== 'input' && x.id !== 'issue');
   v.groups.push({ id: 'g1', label: '新', selection: 'single', prefix: '新/', options: [] });
   v.groups.push({ id: 'g2', label: '另', selection: 'multiple', prefix: '另/', options: [{ label: 'a', tag: '另/a' }] });
   assert.equal(C.validatePresets(v), v);
@@ -120,7 +120,7 @@ test('at most nine colored options', () => {
 });
 test('default presets: seven top-level collections, quality mark under status', () => {
   assert.deepEqual([presets.inbox, ...presets.domains.map(d => d.collection)], ['00 收件箱', '10 网络流量安全', '20 系统与其他安全', '30 机器学习', '40 LLM', '50 视觉与多模态', '90 学位论文与其他']);
-  assert.deepEqual(presets.groups.map(g => g.label), ['状态', '标记', '任务', '方法', '挑战', '数据', '类型', '场景']);
+  assert.deepEqual(presets.groups.map(g => g.label), ['状态', '标记', '任务', '输入', '方法', '议题', '类型']);
   assert.deepEqual(grp('status').options.map(o => o.label), ['在读', '略读', '精读']);
   assert.deepEqual(grp('mark').options.map(o => o.label), ['核心', '水']);
   assert.equal(grp('mark').selection, 'single');
@@ -137,8 +137,8 @@ test('mark is single choice: 核心 and 水 replace each other without touching 
 });
 const names = (id, placements, present) => C.visibleOptions(grp(id), placements, present).map(o => o.label);
 const at = (...domains) => ({ inbox: false, domains });
-test('every option of method/challenge/data/scenario/task states its domains; status, mark and type are universal', () => {
-  for (const id of ['task', 'method', 'challenge', 'data', 'scenario']) assert.ok(grp(id).options.every(o => o.domains?.length), id);
+test('every option of task/input/method/issue states its domains; status, mark and type are universal', () => {
+  for (const id of ['task', 'input', 'method', 'issue']) assert.ok(grp(id).options.every(o => o.domains?.length), id);
   for (const id of ['status', 'mark', 'type']) assert.ok(grp(id).options.every(o => !o.domains), id);
 });
 test('domain filtering of options, including hiding a whole group', () => {
@@ -147,17 +147,19 @@ test('domain filtering of options, including hiding a whole group', () => {
   assert.ok(names('task', [sys]).includes('溯源') && !names('task', [sys]).includes('流量生成'));
   assert.ok(names('task', [net, sys]).includes('溯源') && names('task', [net, sys]).includes('流量生成'));
   // Different domains see different method options.
-  assert.ok(names('method', [llm]).includes('指令微调与对齐') && !names('method', [net]).includes('指令微调与对齐'));
+  assert.ok(names('method', [llm]).includes('推理与思维链') && !names('method', [net]).includes('推理与思维链'));
   assert.ok(names('method', [vis]).includes('视觉语言模型') && !names('method', [ml]).includes('视觉语言模型'));
-  assert.ok(names('method', [net]).includes('流量预训练') && !names('method', [llm]).includes('流量预训练'));
+  assert.ok(names('method', [net]).includes('LLM') && !names('method', [llm]).includes('LLM'));
   // A group with nothing for the domain is hidden entirely (empty list).
   assert.deepEqual(names('task', [ml]), []);
-  assert.deepEqual(names('data', [llm]), []);
-  assert.deepEqual(names('scenario', [other]), []);
+  assert.deepEqual(names('input', [llm]), []);
+  assert.deepEqual(names('input', [sys]), []);
+  assert.deepEqual(names('issue', [other]), []);
+  assert.deepEqual(names('input', [net]).length, 4);
   // Unrestricted groups show everywhere.
   for (const p of [ml, llm, vis, other]) { assert.equal(names('status', [p]).length, 3); assert.equal(names('mark', [p]).length, 2); assert.equal(names('type', [p]).length, 6); }
   // Inbox (or an unfiled paper, even mixed into a selection) shows everything.
-  for (const id of ['task', 'method', 'challenge', 'data', 'scenario']) {
+  for (const id of ['task', 'input', 'method', 'issue']) {
     assert.equal(names(id, [{ inbox: true, domains: [] }]).length, grp(id).options.length);
     assert.equal(names(id, [net, { inbox: false, domains: [] }]).length, grp(id).options.length);
   }
@@ -169,7 +171,7 @@ test('every option listed under a domain was either used there or has an explici
   const where = (id, label) => grp(id).options.find(o => o.label === label).domains;
   assert.deepEqual(where('method', '视觉语言模型'), ['vision']);
   assert.deepEqual(where('method', '双曲空间'), ['ml', 'vision']);
-  assert.ok(where('challenge', '跨域泛化').includes('vision') && where('challenge', '跨域泛化').includes('ml'));
+  assert.ok(where('issue', '跨域泛化').includes('vision') && where('issue', '跨域泛化').includes('ml'));
   assert.ok(where('task', '网站指纹').includes('system'));
   for (const d of ['ml', 'llm', 'vision']) assert.ok(presets.groups.find(x => x.id === 'method').options.filter(o => o.domains.includes(d)).length >= 5, d);
 });

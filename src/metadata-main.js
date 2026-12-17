@@ -56,7 +56,7 @@ var ResearchTagsMetadata = class {
     const raw = this.setting('sources', 'crossref,openalex,semanticscholar,openreview');
     return String(raw || '').split(',').map(s => s.trim()).filter(Boolean);
   }
-  userAgent() { const m = this.email(); return 'ZoteroResearchTags/0.6.0' + (m ? ' (mailto:' + m + ')' : ''); }
+  userAgent() { const m = this.email(); return 'ZoteroResearchTags/0.7.0' + (m ? ' (mailto:' + m + ')' : ''); }
   repairable(item) {
     return item && item.isRegularItem() && !item.deleted && !!Zotero.Libraries.get(item.libraryID)?.editable
       && this.repairableTypes.includes(Zotero.ItemTypes.getName(item.itemTypeID));

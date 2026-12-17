@@ -476,7 +476,7 @@ var ResearchTagsApp = class {
     el('p', `词表（类别、选项、领域、颜色）、# 前缀与自动匹配开关都在 Zotero 设置中。来源：${this.catalog.data.sourceFile}；期刊、会议与预印本未匹配时写入“等级/未知”。`, prefs);
     const foot = el('div'); foot.className = 'rt-foot';
     btn('撤销上一步', foot, () => this.action(win, () => this.undo()), !this.history.length);
-    el('small', '本地匹配 · 不发送论文内容 · v0.6.0', foot);
+    el('small', '本地匹配 · 不发送论文内容 · v0.7.0', foot);
   }
   async renderMeta(win) {
     const s = this.windows.get(win); if (!s) return;
@@ -544,6 +544,6 @@ var ResearchTagsApp = class {
     btn('打开 Zotero 设置 → 科研标签', prefs, () => Promise.resolve(
       Zotero.Utilities.Internal.openPreferences('research-tags-preferences')).catch(e => Zotero.logError(e)));
     el('p', '来源、礼貌邮箱、自动与覆盖开关都在 Zotero 设置中；只发送题录字段，不上传 PDF。', prefs).className = 'rt-note';
-    const foot = el('div'); foot.className = 'rt-foot'; el('small', 'DOI/arXiv/PMID · Crossref/OpenAlex/S2/OpenReview · v0.6.0', foot);
+    const foot = el('div'); foot.className = 'rt-foot'; el('small', 'DOI/arXiv/PMID · Crossref/OpenAlex/S2/OpenReview · v0.7.0', foot);
   }
 };
